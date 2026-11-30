@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会議アジェンダ タイムボックス・パーキングロット・アクションアイテム</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @media print {
+    .no-print { display: none !important; }
+    body { background: white; color: black; }
+    .print-card { background: white !important; border: 1px solid #ccc !important; color: black !important; break-inside: avoid; }
+    .print-title { color: #1a1a1a !important; }
+  }
+</style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+<div class="max-w-5xl mx-auto px-4 py-6">
+  <div class="flex justify-between items-center mb-5 no-print">
+    <h1 class="text-xl font-bold text-indigo-400">📋 会議アジェンダ テンプレート</h1>
+    <div class="flex gap-2">
+      <button onclick="saveMeeting()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-xs font-semibold transition">💾 保存</button>
+      <button onclick="window.print()" class="px-3 py-1.5 bg-gray-600 hover:bg-gray-500 rounded-lg text-xs font-semibold transition">🖨️ 印刷</button>
+      <button onclick="clearAll()" class="px-3 py-1.5 bg-red-700 hover:bg-red-600 rounded-lg text-xs font-semibold transition">🗑️ クリア</button>
+    </div>
+  </div>
+
+  <!-- Meeting Header -->
+  <div class="bg-gray-800 rounded-xl p-4 mb-5 print-card">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div>
+        <label class="text-xs text-gray-400 block mb-1">会議名</label>
+        <input id="mtgName" type="text" placeholder="週次チームミーティング" class="w-full bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-indigo-400 no-print">
+        <div class="hidden text-sm font-semibold text-white print-title" id="mtgNamePrint"></div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1">日時</label>
+        <input id="mtgDateTime" type="datetime-local" class="w-full bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-indigo-400 no-print">
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1">参加者</label>
+        <input id="mtgAttendees" type="text" placeholder="田中, 山田, 鈴木..." class="w-full bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-indigo-400 no-print">
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+    <!-- Agenda -->
+    <div class="md:col-span-3 space-y-4">
+      <!-- Add Agenda Item -->
+      <div class="bg-gray-800 rounded-xl p-4 no-print">
+        <h2 class="text-sm font-semibold text-indigo-400 mb-3">+ アジェンダ追加</h2>
+        <div class="grid grid-cols-3 gap-2 mb-2">
+          <input id="agTitle" type="text" placeholder="アジェンダタイトル" class="col-span-2 bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-indigo-400">
+          <input id="agOwner" type="text" placeholder="担当者" class="bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-indigo-400">
+        </div>
+        <div class="flex gap-2">
+          <div class="flex-1 flex items-center gap-2">
+            <label class="text-xs text-gray-400 whitespace-nowrap">時間(分)</label>
+            <input id="agMinutes" type="number" value="10" min="1" max="120" class="w-20 bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-indigo-400">
+          </div>
+          <select id="agType" class="bg-gray-700 rounded-lg px-3 py-2 text-sm border border-gray-600 focus:outline-none focus:border-indigo-400">
+            <option value="discussion">討議</option>
+            <option value="decision">意思決定</option>
+            <option value="info">情報共有</option>
+            <option value="review">レビュー</option>
+          </select>
+          <button onclick="addAgenda()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-semibold transition">追加</button>
+        </div>
+      </div>
+
+      <!-- Agenda List -->
+      <div class="bg-gray-800 rounded-xl p-4 print-card">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-sm font-semibold text-indigo-400 print-title">📋 アジェンダ</h2>
+          <span id="totalTime" class="text-xs text-gray-400"></span>
+        </div>
+        <div id="agendaList" class="space-y-2"></div>
+        <div id="agendaEmpty" class="text-center text-gray-500 text-xs py-4">アジェンダを追加してください</div>
+      </div>
+
+      <!-- Timer -->
+      <div class="bg-gray-800 rounded-xl p-4 no-print" id="timerSection" style="display:none">
+        <h2 class="text-sm font-semibold text-orange-400 mb-3">⏱️ タイムボックスタイマー</h2>
+        <div id="timerItemName" class="text-sm font-semibold text-white mb-3"></div>
+        <div id="timerDisplay" class="text-5xl font-mono text-center font-bold mb-4 text-orange-400"></div>
+        <div class="flex justify-center gap-3">
+          <button onclick="startTimer()" id="timerStart" class="px-5 py-2 bg-green-700 hover:bg-green-600 rounded-lg text-sm font-semibold">▶ 開始</button>
+          <button onclick="pauseTimer()" id="timerPause" class="px-5 py-2 bg-yellow-700 hover:bg-yellow-600 rounded-lg text-sm font-semibold">⏸ 一時停止</button>
+          <button onclick="stopTimer()" class="px-5 py-2 bg-red-700 hover:bg-red-600 rounded-lg text-sm font-semibold">⏹ 終了</button>
+        </div>
+        <div id="timerProgress" class="mt-3 bg-gray-700 rounded-full h-2">
+          <div id="timerBar" class="bg-orange-400 h-2 rounded-full transition-all" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="md:col-span-2 space-y-4">
+      <!-- Parking Lot -->
+      <div class="bg-gray-800 rounded-xl p-4 print-card">
+        <h2 class="text-sm font-semibold text-yellow-400 mb-3 print-title">🅿️ パーキングロット</h2>
+        <div class="flex gap-2 mb-3 no-print">
+          <input id="parkInput" type="text" placeholder="脱線した話題を格納..." class="flex-1 bg-gray-700 rounded-lg px-3 py-2 text-xs border border-gray-600 focus:outline-none focus:border-yellow-400">
+          <button onclick="addParking()" class="px-3 py-2 bg-yellow-700 hover:bg-yellow-600 rounded-lg text-xs font-semibold">追加</button>
+        </div>
+        <div id="parkingList" class="space-y-1"></div>
+        <div id="parkingEmpty" class="text-center text-gray-500 text-xs py-2">パーキングロットは空です</div>
+      </div>
+
+      <!-- Action Items -->
+      <div class="bg-gray-800 rounded-xl p-4 print-card">
+        <h2 class="text-sm font-semibold text-green-400 mb-3 print-title">✅ アクションアイテム</h2>
+        <div class="no-print space-y-2 mb-3">
+          <input id="aiTitle" type="text" placeholder="アクションアイテム" class="w-full bg-gray-700 rounded-lg px-3 py-2 text-xs border border-gray-600 focus:outline-none focus:border-green-400">
+          <div class="flex gap-2">
+            <input id="aiOwner" type="text" placeholder="担当者" class="flex-1 bg-gray-700 rounded-lg px-3 py-2 text-xs border border-gray-600 focus:outline-none focus:border-green-400">
+            <input id="aiDue" type="date" class="flex-1 bg-gray-700 rounded-lg px-3 py-2 text-xs border border-gray-600 focus:outline-none focus:border-green-400">
+            <button onclick="addAction()" class="px-3 py-2 bg-green-700 hover:bg-green-600 rounded-lg text-xs font-semibold">追加</button>
+          </div>
+        </div>
+        <div id="actionList" class="space-y-1"></div>
+        <div id="actionEmpty" class="text-center text-gray-500 text-xs py-2">アクションアイテムはありません</div>
+      </div>
+
+      <!-- Decision Log -->
+      <div class="bg-gray-800 rounded-xl p-4 print-card">
+        <h2 class="text-sm font-semibold text-blue-400 mb-3 print-title">📝 決定事項</h2>
+        <div class="flex gap-2 mb-3 no-print">
+          <input id="decInput" type="text" placeholder="決定事項を記録..." class="flex-1 bg-gray-700 rounded-lg px-3 py-2 text-xs border border-gray-600 focus:outline-none focus:border-blue-400">
+          <button onclick="addDecision()" class="px-3 py-2 bg-blue-700 hover:bg-blue-600 rounded-lg text-xs font-semibold">追加</button>
+        </div>
+        <div id="decisionList" class="space-y-1"></div>
+        <div id="decisionEmpty" class="text-center text-gray-500 text-xs py-2">決定事項はありません</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+let data = JSON.parse(localStorage.getItem('meeting-template') || '{"agenda":[],"parking":[],"actions":[],"decisions":[]}');
+let timerInterval = null;
+let timerRemaining = 0;
+let timerTotal = 0;
+let currentTimerItem = null;
+let timerRunning = false;
+
+const typeColors = {discussion:'bg-indigo-900 text-indigo-300', decision:'bg-red-900 text-red-300', info:'bg-blue-900 text-blue-300', review:'bg-green-900 text-green-300'};
+const typeLabels = {discussion:'討議', decision:'意思決定', info:'情報共有', review:'レビュー'};
+
+function addAgenda(){
+  const title = document.getElementById('agTitle').value.trim();
+  const owner = document.getElementById('agOwner').value.trim();
+  const minutes = parseInt(document.getElementById('agMinutes').value)||10;
+  const type = document.getElementById('agType').value;
+  if(!title){ alert('タイトルを入力してください'); return; }
+  data.agenda.push({id:Date.now(), title, owner, minutes, type, done:false});
+  document.getElementById('agTitle').value='';
+  document.getElementById('agOwner').value='';
+  save(); renderAll();
+}
+
+function addParking(){
+  const v = document.getElementById('parkInput').value.trim();
+  if(!v) return;
+  data.parking.push({id:Date.now(), text:v});
+  document.getElementById('parkInput').value='';
+  save(); renderParking();
+}
+
+function addAction(){
+  const title = document.getElementById('aiTitle').value.trim();
+  const owner = document.getElementById('aiOwner').value.trim();
+  const due = document.getElementById('aiDue').value;
+  if(!title) return;
+  data.actions.push({id:Date.now(), title, owner, due, done:false});
+  document.getElementById('aiTitle').value='';
+  save(); renderActions();
+}
+
+function addDecision(){
+  const v = document.getElementById('decInput').value.trim();
+  if(!v) return;
+  data.decisions.push({id:Date.now(), text:v});
+  document.getElementById('decInput').value='';
+  save(); renderDecisions();
+}
+
+function renderAll(){ renderAgenda(); renderParking(); renderActions(); renderDecisions(); }
+
+function renderAgenda(){
+  const list = document.getElementById('agendaList');
+  if(data.agenda.length===0){ list.innerHTML=''; document.getElementById('agendaEmpty').style.display='block'; document.getElementById('totalTime').textContent=''; return; }
+  document.getElementById('agendaEmpty').style.display='none';
+  const totalMin = data.agenda.reduce((s,a)=>s+a.minutes,0);
+  document.getElementById('totalTime').textContent = `合計 ${totalMin} 分`;
+  list.innerHTML = data.agenda.map((a,i)=>`
+    <div class="flex items-center gap-2 p-2 bg-gray-700 rounded-lg ${a.done?'opacity-50':''}">
+      <div class="flex-shrink-0 w-7 h-7 rounded-full bg-indigo-800 flex items-center justify-center text-xs font-bold text-white">${i+1}</div>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm font-semibold text-white truncate">${escHtml(a.title)}</div>
+        <div class="flex gap-1 items-center mt-0.5">
+          <span class="text-xs px-1.5 py-0.5 rounded ${typeColors[a.type]||''}">${typeLabels[a.type]}</span>
+          <span class="text-xs text-gray-400">${a.minutes}分</span>
+          ${a.owner?`<span class="text-xs text-gray-400">👤${escHtml(a.owner)}</span>`:''}
+        </div>
+      </div>
+      <div class="flex gap-1 no-print flex-shrink-0">
+        <button onclick="startItemTimer(${a.id},${a.minutes},'${a.title.replace(/'/g,"&#39;")}'))" class="p-1 text-orange-400 hover:text-orange-300 text-xs" title="タイマー開始" aria-label="タイマー">⏱</button>
+        <button onclick="toggleAgendaDone(${a.id})" class="p-1 text-green-400 hover:text-green-300 text-xs" title="完了" aria-label="完了">✓</button>
+        <button onclick="removeItem('agenda',${a.id})" class="p-1 text-red-400 hover:text-red-300 text-xs" title="削除" aria-label="削除">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderParking(){
+  const list=document.getElementById('parkingList');
+  if(data.parking.length===0){ list.innerHTML=''; document.getElementById('parkingEmpty').style.display='block'; return; }
+  document.getElementById('parkingEmpty').style.display='none';
+  list.innerHTML=data.parking.map(p=>`
+    <div class="flex items-center gap-2 p-1.5 bg-gray-700 rounded">
+      <span class="text-xs flex-1 text-gray-200">🅿 ${escHtml(p.text)}</span>
+      <button onclick="removeItem('parking',${p.id})" class="text-red-400 hover:text-red-300 text-xs no-print">✕</button>
+    </div>`).join('');
+}
+
+function renderActions(){
+  const list=document.getElementById('actionList');
+  if(data.actions.length===0){ list.innerHTML=''; document.getElementById('actionEmpty').style.display='block'; return; }
+  document.getElementById('actionEmpty').style.display='none';
+  const today=new Date().toISOString().split('T')[0];
+  list.innerHTML=data.actions.map(a=>`
+    <div class="flex items-center gap-2 p-1.5 bg-gray-700 rounded ${a.done?'opacity-50':''}">
+      <input type="checkbox" ${a.done?'checked':''} onchange="toggleAction(${a.id})" class="accent-green-500 no-print">
+      <div class="flex-1 min-w-0">
+        <div class="text-xs text-white ${a.done?'line-through':''}">${escHtml(a.title)}</div>
+        <div class="flex gap-2 text-xs text-gray-400">
+          ${a.owner?`<span>👤${escHtml(a.owner)}</span>`:''}
+          ${a.due?`<span class="${a.due<today&&!a.done?'text-red-400':'text-gray-400'}">📅${a.due}</span>`:''}
+        </div>
+      </div>
+      <button onclick="removeItem('actions',${a.id})" class="text-red-400 hover:text-red-300 text-xs no-print">✕</button>
+    </div>`).join('');
+}
+
+function renderDecisions(){
+  const list=document.getElementById('decisionList');
+  if(data.decisions.length===0){ list.innerHTML=''; document.getElementById('decisionEmpty').style.display='block'; return; }
+  document.getElementById('decisionEmpty').style.display='none';
+  list.innerHTML=data.decisions.map(d=>`
+    <div class="flex items-center gap-2 p-1.5 bg-gray-700 rounded">
+      <span class="text-xs flex-1 text-gray-200">📝 ${escHtml(d.text)}</span>
+      <button onclick="removeItem('decisions',${d.id})" class="text-red-400 hover:text-red-300 text-xs no-print">✕</button>
+    </div>`).join('');
+}
+
+function toggleAgendaDone(id){ const a=data.agenda.find(x=>x.id===id); if(a) a.done=!a.done; save(); renderAgenda(); }
+function toggleAction(id){ const a=data.actions.find(x=>x.id===id); if(a) a.done=!a.done; save(); renderActions(); }
+function removeItem(key,id){ data[key]=data[key].filter(x=>x.id!==id); save(); renderAll(); }
+
+// Timer
+function startItemTimer(id, minutes, name){
+  currentTimerItem=id;
+  timerTotal=minutes*60;
+  timerRemaining=timerTotal;
+  document.getElementById('timerSection').style.display='block';
+  document.getElementById('timerItemName').textContent=`📋 ${name}`;
+  updateTimerDisplay();
+  document.getElementById('timerSection').scrollIntoView({behavior:'smooth'});
+}
+
+function startTimer(){
+  if(timerRunning) return;
+  timerRunning=true;
+  timerInterval=setInterval(()=>{
+    timerRemaining--;
+    updateTimerDisplay();
+    if(timerRemaining<=0){ clearInterval(timerInterval); timerRunning=false; alert('⏰ タイムアップ！次のアジェンダに移ってください'); }
+  },1000);
+}
+
+function pauseTimer(){ clearInterval(timerInterval); timerRunning=false; }
+function stopTimer(){ clearInterval(timerInterval); timerRunning=false; document.getElementById('timerSection').style.display='none'; }
+
+function updateTimerDisplay(){
+  const m=Math.floor(timerRemaining/60), s=timerRemaining%60;
+  const display=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('timerDisplay').textContent=display;
+  document.getElementById('timerDisplay').style.color=timerRemaining<60?'#ef4444':timerRemaining<180?'#f59e0b':'#f97316';
+  const pct=(1-timerRemaining/timerTotal)*100;
+  document.getElementById('timerBar').style.width=pct+'%';
+  document.getElementById('timerBar').style.background=timerRemaining<60?'#ef4444':timerRemaining<180?'#f59e0b':'#f97316';
+}
+
+function save(){ localStorage.setItem('meeting-template',JSON.stringify(data)); }
+function saveMeeting(){ save(); const n=document.getElementById('mtgName').value; alert(n?`「${n}」を保存しました`:'保存しました'); }
+function clearAll(){ if(confirm('全データを削除しますか？')){ data={agenda:[],parking:[],actions:[],decisions:[]}; save(); renderAll(); }}
+
+// Load meeting info
+document.getElementById('mtgName').addEventListener('input',save);
+document.getElementById('mtgDateTime').addEventListener('input',save);
+document.getElementById('mtgAttendees').addEventListener('input',save);
+
+const saved=JSON.parse(localStorage.getItem('meeting-meta')||'{}');
+if(saved.name) document.getElementById('mtgName').value=saved.name;
+if(saved.dt) document.getElementById('mtgDateTime').value=saved.dt;
+if(saved.att) document.getElementById('mtgAttendees').value=saved.att;
+
+renderAll();
+</script>
+</body>
+</html>
